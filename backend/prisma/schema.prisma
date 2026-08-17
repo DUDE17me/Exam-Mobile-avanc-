@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  role      Role     @default(STUDENT)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  student   Student?
+  teacher   Teacher?
+}
+
+model Student {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @unique
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName String
+  lastName  String
+  email     String   @unique
+  class     String?  // ex: "Groupe A", "Groupe B"
+  level     String?  // ex: "Licence 3", "Master 1"
+  grades    Grade[]
+  notifications Notification[]
+}
+
+model Teacher {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @unique
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  firstName String
+  lastName  String
+  email     String   @unique
+  subjects  Subject[]
+}
+
+model Subject {
+  id          Int      @id @default(autoincrement())
+  name        String
+  credits     Int
+  description String?
+  teacherId   Int?
+  teacher     Teacher? @relation(fields: [teacherId], references: [id], onDelete: SetNull)
+  grades      Grade[]
+}
+
+model Grade {
+  id          Int      @id @default(autoincrement())
+  value       Float
+  type        String   // ex: "CC", "Examen"
+  studentId   Int
+  subjectId   Int
+  isValidated Boolean  @default(false)
+  date        DateTime @default(now())
+
+  student     Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject     Subject  @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  studentId Int
+  date      DateTime @default(now())
+
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
